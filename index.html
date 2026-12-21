@@ -3,7 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Entonación y Voz con MP3</title>
+  <title>ENTONANDO con tu Punto Vuela</title>
+  <link rel="icon" type="image/jpeg" href="logo.jpg">
+  <link rel="apple-touch-icon" href="logo.jpg">
+  <meta name="theme-color" content="#F3D54E">
   <style>
     body {
       font-family: Arial, sans-serif;
@@ -22,16 +25,36 @@
     .panel {
       border: 3px solid #000000;
       border-radius: 16px;
-      padding: 25px 20px;
+      padding: 20px;
       width: 100%;
       max-width: 380px;
       background-color: #FFFFFF;
       box-sizing: border-box;
     }
+    .logo-header {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .logo-header img {
+      width: 90px;
+      height: 90px;
+      border-radius: 20px;
+      border: 2px solid #000000;
+      margin-bottom: 8px;
+      object-fit: cover;
+    }
     h2 {
-      margin-top: 0;
-      font-size: 1.3rem;
-      margin-bottom: 15px;
+      margin: 0;
+      font-size: 1.4rem;
+      letter-spacing: 0.5px;
+    }
+    .subtitle {
+      font-size: 0.85rem;
+      font-weight: bold;
+      margin-top: 2px;
+      margin-bottom: 10px;
     }
     .badge {
       display: inline-block;
@@ -40,36 +63,57 @@
       padding: 6px 14px;
       border-radius: 20px;
       border: 2px solid #000000;
-      font-size: 0.9rem;
+      font-size: 0.85rem;
       font-weight: bold;
       margin-bottom: 15px;
+    }
+    .score-board {
+      border: 3px solid #000000;
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 16px;
+      background-color: #F3D54E;
+    }
+    .score-main {
+      font-size: 2rem;
+      font-weight: bold;
+      margin: 2px 0;
+    }
+    .score-sub {
+      font-size: 0.95rem;
+      font-weight: bold;
+      display: flex;
+      justify-content: space-around;
+      margin-top: 8px;
+      border-top: 2px solid #000000;
+      padding-top: 8px;
     }
     .grid {
       display: flex;
       gap: 10px;
-      margin-bottom: 20px;
+      margin-bottom: 16px;
     }
     .card {
       flex: 1;
       border: 2px solid #000000;
       border-radius: 12px;
-      padding: 15px 10px;
+      padding: 12px 8px;
       background-color: #FFFFFF;
     }
     .card-title {
-      font-size: 0.85rem;
+      font-size: 0.8rem;
       font-weight: bold;
       text-transform: uppercase;
-      margin-bottom: 5px;
+      margin-bottom: 4px;
     }
     .nota {
-      font-size: 2.8rem;
+      font-size: 2.5rem;
       font-weight: bold;
-      margin: 5px 0;
+      margin: 4px 0;
       color: #000000;
     }
     .freq {
-      font-size: 0.95rem;
+      font-size: 0.9rem;
       font-weight: bold;
       color: #000000;
     }
@@ -79,21 +123,25 @@
     .upload-box {
       border: 2px dashed #000000;
       border-radius: 10px;
-      padding: 12px;
-      margin-bottom: 15px;
+      padding: 10px;
+      margin-bottom: 12px;
       background-color: #f9f9f9;
     }
     input[type="file"] {
       width: 100%;
-      font-size: 0.9rem;
+      font-size: 0.85rem;
     }
     audio {
       width: 100%;
-      margin-bottom: 15px;
+      margin-bottom: 14px;
+    }
+    .btn-row {
+      display: flex;
+      gap: 10px;
     }
     button {
-      padding: 14px 20px;
-      font-size: 16px;
+      padding: 12px 14px;
+      font-size: 15px;
       background-color: #F3D54E;
       color: #000000;
       border: 2px solid #000000;
@@ -101,6 +149,10 @@
       cursor: pointer;
       font-weight: bold;
       width: 100%;
+    }
+    button.secondary {
+      background-color: #FFFFFF;
+      color: #000000;
     }
     button:active {
       background-color: #000000;
@@ -115,11 +167,24 @@
 </head>
 <body>
   <div class="panel">
-    <h2>Práctica de Entonación</h2>
-    <div class="badge" id="estado">En espera</div>
+    <div class="logo-header">
+      <img src="logo.jpg" alt="ENTONANDO con tu Punto Vuela" id="appLogo" onerror="this.style.display='none'">
+      <h2>ENTONANDO</h2>
+      <div class="subtitle">con tu Punto Vuela</div>
+      <div class="badge" id="estado">En espera</div>
+    </div>
+
+    <div class="score-board">
+      <div class="card-title">Puntuación de la Canción</div>
+      <div class="score-main"><span id="aciertos">0</span> aciertos</div>
+      <div class="score-sub">
+        <span>Precisión: <span id="porcentaje">0</span>%</span>
+        <span>Racha: <span id="racha">0</span></span>
+      </div>
+    </div>
 
     <div class="upload-box">
-      <div class="card-title" style="margin-bottom:8px;">1. Carga tu canción (MP3)</div>
+      <div class="card-title" style="margin-bottom:6px;">1. Carga tu canción (MP3)</div>
       <input type="file" id="audioFile" accept="audio/*">
     </div>
 
@@ -138,14 +203,18 @@
       </div>
     </div>
 
-    <button id="btn">2. Activar Micrófono</button>
-    <div class="tip">Usa auriculares para que el micrófono capte solo tu voz. Si ambos recuadros se ponen en amarillo, ¡vas clavado!</div>
+    <div class="btn-row">
+      <button id="btn">2. Activar Micrófono</button>
+      <button id="resetBtn" class="secondary">Reiniciar</button>
+    </div>
+    <div class="tip">Usa auriculares para que el micrófono capte solo tu voz. Cada vez que claves la nota, sumará un acierto.</div>
   </div>
 
   <script>
     const audioFile = document.getElementById('audioFile');
     const audioPlayer = document.getElementById('audioPlayer');
     const btn = document.getElementById('btn');
+    const resetBtn = document.getElementById('resetBtn');
     const estadoEl = document.getElementById('estado');
 
     const notaRefEl = document.getElementById('notaRef');
@@ -155,6 +224,10 @@
     const cardRef = document.getElementById('cardRef');
     const cardVoz = document.getElementById('cardVoz');
 
+    const aciertosEl = document.getElementById('aciertos');
+    const porcentajeEl = document.getElementById('porcentaje');
+    const rachaEl = document.getElementById('racha');
+
     const noteStrings = ["Do", "Do#", "Re", "Re#", "Mi", "Fa", "Fa#", "Sol", "Sol#", "La", "La#", "Si"];
 
     let audioCtx = null;
@@ -162,6 +235,32 @@
     let refAnalyser = null, refBuffer = null;
     let isMicActive = false;
     let refSourceConnected = false;
+
+    let aciertos = 0;
+    let muestrasTotales = 0;
+    let muestrasAcertadas = 0;
+    let racha = 0;
+    let ultimaNotaAcertada = null;
+    let tiempoUltimoAcierto = 0;
+
+    function actualizarMarcador() {
+      aciertosEl.textContent = aciertos;
+      const pct = muestrasTotales > 0 ? Math.round((muestrasAcertadas / muestrasTotales) * 100) : 0;
+      porcentajeEl.textContent = pct;
+      rachaEl.textContent = racha;
+    }
+
+    function reiniciarPuntuacion() {
+      aciertos = 0;
+      muestrasTotales = 0;
+      muestrasAcertadas = 0;
+      racha = 0;
+      ultimaNotaAcertada = null;
+      tiempoUltimoAcierto = 0;
+      actualizarMarcador();
+    }
+
+    resetBtn.addEventListener('click', reiniciarPuntuacion);
 
     function initAudioContext() {
       if (!audioCtx) {
@@ -177,6 +276,7 @@
       if (!file) return;
       const url = URL.createObjectURL(file);
       audioPlayer.src = url;
+      reiniciarPuntuacion();
       estadoEl.textContent = "Canción cargada";
     });
 
@@ -193,6 +293,10 @@
       }
       estadoEl.textContent = isMicActive ? "Comparando voz y canción..." : "Reproduciendo canción...";
       updateLoop();
+    });
+
+    audioPlayer.addEventListener('ended', () => {
+      estadoEl.textContent = "Canción terminada";
     });
 
     btn.addEventListener('click', async () => {
@@ -291,9 +395,28 @@
           }
         }
 
-        if (refMidi !== null && vozMidi !== null && refMidi === vozMidi) {
-          cardRef.classList.add('afinado');
-          cardVoz.classList.add('afinado');
+        if (!audioPlayer.paused && isMicActive && refMidi !== null) {
+          muestrasTotales++;
+          if (vozMidi !== null && refMidi === vozMidi) {
+            cardRef.classList.add('afinado');
+            cardVoz.classList.add('afinado');
+            muestrasAcertadas++;
+
+            const ahora = Date.now();
+            if (refMidi !== ultimaNotaAcertada || ahora - tiempoUltimoAcierto > 600) {
+              aciertos++;
+              racha++;
+              ultimaNotaAcertada = refMidi;
+              tiempoUltimoAcierto = ahora;
+            }
+          } else {
+            cardRef.classList.remove('afinado');
+            cardVoz.classList.remove('afinado');
+            if (vozMidi !== null) {
+              racha = 0;
+            }
+          }
+          actualizarMarcador();
         } else {
           cardRef.classList.remove('afinado');
           cardVoz.classList.remove('afinado');
