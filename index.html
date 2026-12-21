@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Prueba de Micrófono</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+      background-color: #f4f4f4;
+    }
+    button {
+      padding: 15px 30px;
+      font-size: 18px;
+      background-color: #F3D54E;
+      color: #000;
+      border: 2px solid #000;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <button id="btn">Activar Micrófono</button>
+
+  <script>
+    document.getElementById('btn').addEventListener('click', () => {
+      navigator.mediaDevices.getUserMedia({ audio: true })
+        .then(stream => {
+          alert('¡Micrófono funcionando!');
+        })
+        .catch(err => {
+          alert('No se pudo acceder al micrófono');
+        });
+    });
+  </script>
+</body>
+</html>
