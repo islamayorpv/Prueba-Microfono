@@ -3,42 +3,172 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Prueba de Micrófono</title>
+  <title>Detector de Notas y Entonación</title>
   <style>
     body {
       font-family: Arial, sans-serif;
       display: flex;
+      flex-direction: column;
       justify-content: center;
       align-items: center;
-      height: 100vh;
+      min-height: 100vh;
       margin: 0;
-      background-color: #f4f4f4;
+      background-color: #FFFFFF;
+      color: #000000;
+      text-align: center;
+      padding: 20px;
+      box-sizing: border-box;
+    }
+    .panel {
+      border: 3px solid #000000;
+      border-radius: 16px;
+      padding: 30px 20px;
+      width: 100%;
+      max-width: 340px;
+      background-color: #FFFFFF;
+    }
+    .nota {
+      font-size: 5rem;
+      font-weight: bold;
+      margin: 10px 0;
+      color: #000000;
+    }
+    .frecuencia {
+      font-size: 1.5rem;
+      margin-bottom: 25px;
+      color: #000000;
+      font-weight: bold;
+    }
+    .badge {
+      display: inline-block;
+      background-color: #F3D54E;
+      color: #000000;
+      padding: 6px 14px;
+      border-radius: 20px;
+      border: 2px solid #000000;
+      font-size: 0.9rem;
+      font-weight: bold;
+      margin-bottom: 15px;
     }
     button {
       padding: 15px 30px;
       font-size: 18px;
       background-color: #F3D54E;
-      color: #000;
-      border: 2px solid #000;
+      color: #000000;
+      border: 2px solid #000000;
       border-radius: 8px;
       cursor: pointer;
       font-weight: bold;
+      width: 100%;
+    }
+    button:active {
+      background-color: #000000;
+      color: #F3D54E;
     }
   </style>
 </head>
 <body>
-  <button id="btn">Activar Micrófono</button>
+  <div class="panel">
+    <div class="badge" id="estado">Micrófono en espera</div>
+    <div class="nota" id="nota">--</div>
+    <div class="frecuencia" id="freq">0 Hz</div>
+    <button id="btn">Empezar a Detectar</button>
+  </div>
 
   <script>
-    document.getElementById('btn').addEventListener('click', () => {
-      navigator.mediaDevices.getUserMedia({ audio: true })
-        .then(stream => {
-          alert('¡Micrófono funcionando!');
-        })
-        .catch(err => {
-          alert('No se pudo acceder al micrófono');
-        });
+    const btn = document.getElementById('btn');
+    const notaEl = document.getElementById('nota');
+    const freqEl = document.getElementById('freq');
+    const estadoEl = document.getElementById('estado');
+
+    const noteStrings = ["Do", "Do#", "Re", "Re#", "Mi", "Fa", "Fa#", "Sol", "Sol#", "La", "La#", "Si"];
+    let audioCtx = null;
+    let analyser = null;
+    let buffer = null;
+    let isListening = false;
+
+    btn.addEventListener('click', async () => {
+      if (isListening) return;
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 2048;
+        buffer = new Float32Array(analyser.fftSize);
+
+        const source = audioCtx.createMediaStreamSource(stream);
+        source.connect(analyser);
+
+        isListening = true;
+        estadoEl.textContent = "Escuchando voz...";
+        btn.style.display = "none";
+        updatePitch();
+      } catch (err) {
+        alert('No se pudo acceder al micrófono: ' + err.message);
+      }
     });
+
+    function autoCorrelate(buf, sampleRate) {
+      let size = buf.length;
+      let rms = 0;
+      for (let i = 0; i < size; i++) {
+        rms += buf[i] * buf[i];
+      }
+      rms = Math.sqrt(rms / size);
+      if (rms < 0.015) return -1; // Silencio
+
+      let r1 = 0, r2 = size - 1, thres = 0.2;
+      for (let i = 0; i < size / 2; i++) {
+        if (Math.abs(buf[i]) < thres) { r1 = i; break; }
+      }
+      for (let i = 1; i < size / 2; i++) {
+        if (Math.abs(buf[size - i]) < thres) { r2 = size - i; break; }
+      }
+
+      buf = buf.slice(r1, r2);
+      size = buf.length;
+
+      let c = new Array(size).fill(0);
+      for (let i = 0; i < size; i++) {
+        for (let j = 0; j < size - i; j++) {
+          c[i] = c[i] + buf[j] * buf[j + i];
+        }
+      }
+
+      let d = 0;
+      while (c[d] > c[d + 1]) d++;
+      let maxval = -1, maxpos = -1;
+      for (let i = d; i < size; i++) {
+        if (c[i] > maxval) {
+          maxval = c[i];
+          maxpos = i;
+        }
+      }
+      let T0 = maxpos;
+      return sampleRate / T0;
+    }
+
+    function frequencyToNote(freq) {
+      const noteNum = 12 * (Math.log(freq / 440) / Math.log(2));
+      const midi = Math.round(noteNum) + 69;
+      const noteName = noteStrings[midi % 12];
+      const octave = Math.floor(midi / 12) - 1;
+      return noteName + octave;
+    }
+
+    function updatePitch() {
+      analyser.getFloatTimeDomainData(buffer);
+      const pitch = autoCorrelate(buffer, audioCtx.sampleRate);
+
+      if (pitch !== -1 && pitch > 60 && pitch < 1200) {
+        notaEl.textContent = frequencyToNote(pitch);
+        freqEl.textContent = Math.round(pitch) + " Hz";
+      } else {
+        notaEl.textContent = "--";
+        freqEl.textContent = "0 Hz";
+      }
+      requestAnimationFrame(updatePitch);
+    }
   </script>
 </body>
 </html>
